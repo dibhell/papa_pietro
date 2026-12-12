@@ -2,6 +2,8 @@
 
 Kalkulator składników ciasta do pizzy. Wybierz styl lub mąkę, podaj liczbę i masę kulek oraz ustaw fermentację. Aplikacja przeliczy proporcje na gramy i oszacuje ilość drożdży.
 
+Od wersji 0.2.1 dostępne są cztery osobne style: Napoletana, Canotto, Classica i Tonda Romana.
+
 ## Plan wydania 0.2.0
 
 1. Rozszerzyć listę mąk o Caputo Nuvola Super i Saccorosso. Użyć danych o białku od producenta, a hydrację podawać jako punkt wyjścia aplikacji. [Nuvola Super](https://www.mulinocaputo.it/en/prodotti/nuvola-super/) · [Saccorosso](https://www.mulinocaputo.it/en/prodotti/saccorosso/)

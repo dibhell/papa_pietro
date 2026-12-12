@@ -12,6 +12,9 @@ with sync_playwright() as playwright:
     page.goto(base, wait_until="domcontentloaded")
 
     style = page.get_by_label("Styl pizzy")
+    expect(style.locator("option")).to_have_text(
+        ["Według mąki", "Napoletana", "Canotto", "Classica", "Tonda Romana"]
+    )
     flour = page.get_by_label("Rodzaj mąki")
     hydration = page.get_by_label("Hydracja (%)", exact=True)
     ingredients = page.locator(".ingredient-list dd")
@@ -25,8 +28,9 @@ with sync_playwright() as playwright:
     expect(hydration).to_have_value("65")
 
     for name, water, ball, salt, oil, fridge, room in [
+        ("Napoletana", "62", "250", "2.8", "0", "0", "12"),
         ("Canotto", "72", "270", "2.8", "0", "22", "2"),
-        ("Classica", "62", "250", "2.8", "0", "0", "12"),
+        ("Classica", "64", "250", "2.5", "2", "0", "8"),
         ("Tonda Romana", "60", "180", "2.5", "2", "0", "6"),
     ]:
         guide = page.locator(".style-guides details").filter(has_text=name)
@@ -73,6 +77,7 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
     page.get_by_role("link", name="Changelog").click()
+    expect(page.get_by_role("heading", name="0.2.1")).to_be_visible()
     expect(page.get_by_role("heading", name="0.2.0")).to_be_visible()
     expect(page.get_by_role("heading", name="0.1.0")).to_be_visible()
     assert page.reload().ok

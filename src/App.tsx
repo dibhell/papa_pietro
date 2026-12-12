@@ -116,6 +116,17 @@ function NumericInput({ label, value, onChange, min = 0, step = 1 }: NumericInpu
 
 const styles = [
   {
+    name: "Napoletana",
+    hydration: 62,
+    salt: 2.8,
+    oil: 0,
+    ballWeight: 250,
+    description: "Tradycyjna pizza neapolitańska z miękkim środkiem i wyrośniętym brzegiem o wysokości około 1–2 cm.",
+    fridgeHours: 0,
+    roomHours: 12,
+    method: "Rozciągnij ciasto ręcznie od środka, oszczędzając brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+  },
+  {
     name: "Canotto",
     hydration: 72,
     salt: 2.8,
@@ -128,14 +139,14 @@ const styles = [
   },
   {
     name: "Classica",
-    hydration: 62,
-    salt: 2.8,
-    oil: 0,
+    hydration: 64,
+    salt: 2.5,
+    oil: 2,
     ballWeight: 250,
-    description: "Klasyczna pizza neapolitańska z miękkim środkiem i umiarkowanie wyrośniętym brzegiem.",
+    description: "Okrągła włoska pizza o cienkim środku i niskim, lekko chrupiącym brzegu.",
     fridgeHours: 0,
-    roomHours: 12,
-    method: "Formuj ręcznie od środka, pozostawiając około 1–2 cm na brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+    roomHours: 8,
+    method: "Rozciągnij ciasto ręcznie, zostawiając niewielki brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód się zarumieni.",
   },
   {
     name: "Tonda Romana",
