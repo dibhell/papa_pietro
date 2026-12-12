@@ -20,7 +20,11 @@ export default function OvenGuide() {
     <section className="panel oven-guide" id="piekarnik" aria-labelledby="oven-title">
       <div>
         <h2 id="oven-title">Pizza z domowego piekarnika</h2>
-        <p>Włóż kamień kordierytowy do zimnego piekarnika na najwyższą półkę dozwoloną do grillowania. Zostaw wymagany przez producenta odstęp od grzałki i rozgrzej kamień razem z piekarnikiem.</p>
+        <p>
+          Włóż kamień kordierytowy do zimnego piekarnika na najwyższą półkę dozwoloną do grillowania, zachowując wymagany odstęp od grzałki.
+          {" "}Rozgrzej piekarnik razem z kamieniem do maksymalnej temperatury dopuszczonej przez producenta dla wybranego trybu.
+          {" "}Jeśli kamień ma niższy limit temperatury, ustaw ten limit.
+        </p>
         <div className="oven-stages" role="group" aria-label="Kiedy przełączyć tryb grilla">
           {stages.map(({ name }, index) => (
             <button type="button" key={name} onClick={() => setStage(index)} aria-pressed={stage === index}>{name}</button>
