@@ -15,7 +15,7 @@ const ovenCopy = {
       {
         name: "Przed włożeniem",
         caption: "Zimna pizza, gorące przyjęcie.",
-        tip: "Gdy kamień jest rozgrzany, przełącz między grillem z termoobiegiem a grillem bez nawiewu. Jeśli górna grzałka się włączy, zsuń surową pizzę na kamień.",
+        tip: "Przy formowaniu podsypuję placki odrobiną mąki kukurydzianej, żeby nabrały złocistego koloru podczas pieczenia. Gdy kamień jest rozgrzany, przełącz między grillem z termoobiegiem a grillem bez nawiewu. Jeśli górna grzałka się włączy, zsuń surową pizzę na kamień.",
       },
       {
         name: "Przed wyjęciem",
@@ -37,7 +37,7 @@ const ovenCopy = {
       {
         name: "Before launching",
         caption: "Cold pizza, warm welcome.",
-        tip: "Once the stone is hot, switch between the fan-assisted grill and the grill without the fan. If the top element turns on, slide the pizza onto the stone.",
+        tip: "When shaping the bases, I dust them with a little finely ground maize flour for a more golden colour after baking. Once the stone is hot, switch between the fan-assisted grill and the grill without the fan. If the top element turns on, slide the pizza onto the stone.",
       },
       {
         name: "Before taking it out",
