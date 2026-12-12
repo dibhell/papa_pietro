@@ -73,12 +73,26 @@ with sync_playwright() as playwright:
     oven.get_by_role("button", name="Przed wyjęciem").click()
     expect(oven.get_by_role("button", name="Przed wyjęciem")).to_have_attribute("aria-pressed", "true")
     expect(oven).to_contain_text("Jeśli brzegi są jeszcze blade")
+    clips = oven.locator("video")
+    expect(clips).to_have_count(4)
+    assert not page.evaluate("performance.getEntriesByType('resource').some(({ name }) => name.endsWith('.mp4'))")
+    for clip in clips.all():
+        expect(clip).to_have_attribute("preload", "none")
+        expect(clip).to_have_attribute("controlslist", "nodownload")
+        clip.evaluate("""async (video) => {
+            await video.play();
+            video.pause();
+            if (video.videoHeight !== 480 || !Number.isFinite(video.duration)) {
+                throw new Error('Baking clip did not start playing at the expected resolution');
+            }
+        }""")
 
     for width in (320, 390, 740, 1280):
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
     page.get_by_role("link", name="Changelog").click()
+    expect(page.get_by_role("heading", name="0.2.3")).to_be_visible()
     expect(page.get_by_role("heading", name="0.2.2")).to_be_visible()
     expect(page.get_by_role("heading", name="0.2.1")).to_be_visible()
     expect(page.get_by_role("heading", name="0.2.0")).to_be_visible()
@@ -104,6 +118,8 @@ with sync_playwright() as playwright:
     napoletana.get_by_role("button", name="Apply recipe and fermentation settings").click()
     expect(page.get_by_label("Room temperature (h)", exact=True)).to_have_value("12")
     expect(oven).to_contain_text("highest temperature the oven manufacturer allows")
+    expect(oven.get_by_role("heading", name="Pizza baking videos")).to_be_visible()
+    expect(oven.get_by_text("Stone under the top element")).to_be_visible()
     page.get_by_role("button", name="Polski").click()
     expect(page.locator("html")).to_have_attribute("lang", "pl")
     expect(page.get_by_label("Liczba kulek", exact=True)).to_have_value("6")

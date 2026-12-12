@@ -1,6 +1,15 @@
 import { useState } from "react";
 import type { Language } from "./copy";
 
+const ovenVideos = [
+  { file: "pieczenie-1", pl: "Pizza na kamieniu podczas pieczenia", en: "Pizza baking on the stone" },
+  { file: "pieczenie-2", pl: "Zbliżenie na wysoki rant", en: "Close-up of the tall crust" },
+  { file: "pieczenie-3", pl: "Kamień pod górną grzałką", en: "Stone under the top element" },
+  { file: "pieczenie-4", pl: "Pizza z zarumienionym rantem", en: "Pizza with a browned crust" },
+];
+
+const ovenMediaPath = `${import.meta.env.BASE_URL}oven/`;
+
 const ovenCopy = {
   pl: {
     title: "Pizza z domowego piekarnika",
@@ -11,6 +20,7 @@ const ovenCopy = {
     grill: "Grill",
     element: "Grzałka grillowa",
     stone: "Kamień kordierytowy",
+    videos: "Nagrania z piekarnika",
     stages: [
       {
         name: "Przed włożeniem",
@@ -33,6 +43,7 @@ const ovenCopy = {
     grill: "Grill",
     element: "Top grill element",
     stone: "Cordierite stone",
+    videos: "Pizza baking videos",
     stages: [
       {
         name: "Before launching",
@@ -76,6 +87,27 @@ export default function OvenGuide({ language }: { language: Language }) {
         </div>
         <figcaption>{text.stages[stage].caption}</figcaption>
       </figure>
+      <section className="oven-videos" aria-labelledby="oven-videos-title">
+        <h3 id="oven-videos-title">{text.videos}</h3>
+        <div className="oven-video-grid">
+          {ovenVideos.map((clip) => (
+            <figure key={clip.file}>
+              <video
+                src={`${ovenMediaPath}${clip.file}.mp4`}
+                poster={`${ovenMediaPath}${clip.file}.jpg`}
+                width={854}
+                height={480}
+                preload="none"
+                controls
+                controlsList="nodownload"
+                playsInline
+                aria-labelledby={clip.file}
+              />
+              <figcaption id={clip.file}>{clip[language]}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
