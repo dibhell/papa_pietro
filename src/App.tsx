@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Gallery from "./Gallery";
 import OvenGuide from "./OvenGuide";
+import { copy, englishFlours, type Language } from "./copy";
 
 type YeastId = "instant" | "dry" | "fresh";
 
@@ -27,11 +28,7 @@ const FLOUR_PRESETS: Record<string, FlourPreset> = {
   'Mieszanka "mąka do pizzy" (marketowa)': { hydration: 61, protein: 11.5 },
 };
 
-const yeastOptions: { id: YeastId; label: string }[] = [
-  { id: "instant", label: "Drożdże instant" },
-  { id: "dry", label: "Drożdże suche aktywne" },
-  { id: "fresh", label: "Drożdże świeże" },
-];
+const yeastOptions: YeastId[] = ["instant", "dry", "fresh"];
 
 function computeYeastPct(
   tkHours: number,
@@ -71,13 +68,15 @@ const toNumberValue = (value: string, min = 0) => {
 
 type NumericInputProps = {
   label: string;
+  language: Language;
   value: string;
   onChange: (value: string) => void;
   min?: number;
   step?: number;
 };
 
-function NumericInput({ label, value, onChange, min = 0, step = 1 }: NumericInputProps) {
+function NumericInput({ label, language, value, onChange, min = 0, step = 1 }: NumericInputProps) {
+  const { decrease, increase } = copy[language];
   function adjust(direction: number) {
     onChange(String(Math.max(min, Number((toNumberValue(value, min) + direction * step).toFixed(2)))));
   }
@@ -107,8 +106,8 @@ function NumericInput({ label, value, onChange, min = 0, step = 1 }: NumericInpu
         />
       </label>
       <div className="steppers">
-        <button type="button" aria-label={`Zmniejsz: ${label}`} onClick={() => adjust(-1)}>−</button>
-        <button type="button" aria-label={`Zwiększ: ${label}`} onClick={() => adjust(1)}>+</button>
+        <button type="button" aria-label={`${decrease}: ${label}`} onClick={() => adjust(-1)}>−</button>
+        <button type="button" aria-label={`${increase}: ${label}`} onClick={() => adjust(1)}>+</button>
       </div>
     </div>
   );
@@ -121,10 +120,16 @@ const styles = [
     salt: 2.8,
     oil: 0,
     ballWeight: 250,
-    description: "Tradycyjna pizza neapolitańska z miękkim środkiem i wyrośniętym brzegiem o wysokości około 1–2 cm.",
+    description: {
+      pl: "Tradycyjna pizza neapolitańska z miękkim środkiem i wyrośniętym brzegiem o wysokości około 1–2 cm.",
+      en: "Traditional Neapolitan pizza with a soft centre and a raised rim about 1–2 cm high.",
+    },
     fridgeHours: 0,
     roomHours: 12,
-    method: "Rozciągnij ciasto ręcznie od środka, oszczędzając brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+    method: {
+      pl: "Rozciągnij ciasto ręcznie od środka, oszczędzając brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+      en: "Stretch by hand from the centre, leaving the rim untouched. Bake briefly in a very hot pizza oven.",
+    },
   },
   {
     name: "Canotto",
@@ -132,10 +137,16 @@ const styles = [
     salt: 2.8,
     oil: 0,
     ballWeight: 270,
-    description: "Neapolitańska pizza z bardzo puszystym, wysokim brzegiem i cienkim środkiem.",
+    description: {
+      pl: "Neapolitańska pizza z bardzo puszystym, wysokim brzegiem i cienkim środkiem.",
+      en: "Neapolitan pizza with a tall, airy rim and a thin centre.",
+    },
     fridgeHours: 22,
     roomHours: 2,
-    method: "Rozciągnij ręcznie, zostawiając szeroki brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+    method: {
+      pl: "Rozciągnij ręcznie, zostawiając szeroki brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+      en: "Stretch by hand, leaving a wide rim. Bake briefly in a very hot pizza oven.",
+    },
   },
   {
     name: "Classica",
@@ -143,10 +154,16 @@ const styles = [
     salt: 2.5,
     oil: 2,
     ballWeight: 250,
-    description: "Okrągła włoska pizza o cienkim środku i niskim, lekko chrupiącym brzegu.",
+    description: {
+      pl: "Okrągła włoska pizza o cienkim środku i niskim, lekko chrupiącym brzegu.",
+      en: "Round Italian pizza with a thin centre and a low, lightly crisp rim.",
+    },
     fridgeHours: 0,
     roomHours: 8,
-    method: "Rozciągnij ciasto ręcznie, zostawiając niewielki brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód się zarumieni.",
+    method: {
+      pl: "Rozciągnij ciasto ręcznie, zostawiając niewielki brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód się zarumieni.",
+      en: "Stretch by hand, leaving a small rim. Bake on a preheated stone or steel until the base browns.",
+    },
   },
   {
     name: "Tonda Romana",
@@ -154,10 +171,16 @@ const styles = [
     salt: 2.5,
     oil: 2,
     ballWeight: 180,
-    description: "Cienka, chrupiąca pizza rzymska z niskim brzegiem.",
+    description: {
+      pl: "Cienka, chrupiąca pizza rzymska z niskim brzegiem.",
+      en: "Thin, crisp Roman pizza with a low rim.",
+    },
     fridgeHours: 0,
     roomHours: 6,
-    method: "Rozwałkuj cienko aż po brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód będzie rumiany i chrupiący.",
+    method: {
+      pl: "Rozwałkuj cienko aż po brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód będzie rumiany i chrupiący.",
+      en: "Roll the dough thin all the way to the edge. Bake on a preheated stone or steel until the base is golden and crisp.",
+    },
   },
 ];
 
@@ -188,6 +211,12 @@ if (typeof console !== "undefined" && import.meta.env.DEV) {
 }
 
 function DoughCalculator() {
+  const [language, setLanguage] = useState<Language>(() =>
+    new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "pl"
+  );
+  const text = copy[language];
+  const locale = language === "en" ? "en-GB" : "pl-PL";
+  const changelogPath = language === "en" ? "changelog/en/" : "changelog/";
   const [flourType, setFlourType] = useState<string>("Caputo Pizzeria (00)");
   const [ballsInput, setBallsInput] = useState<string>("4");
   const [styleName, setStyleName] = useState("");
@@ -204,6 +233,20 @@ function DoughCalculator() {
   const [toHoursInput, setToHoursInput] = useState<string>("2");
   const [tkTempInput, setTkTempInput] = useState<string>("4");
   const [toTempInput, setToTempInput] = useState<string>("22");
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = `Papa Pietro – ${text.title}`;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", text.intro);
+  }, [language, text]);
+
+  function changeLanguage(next: Language) {
+    const url = new URL(window.location.href);
+    if (next === "en") url.searchParams.set("lang", next);
+    else url.searchParams.delete("lang");
+    window.history.replaceState(window.history.state, "", url);
+    setLanguage(next);
+  }
 
   const balls = useMemo(() => toNumberValue(ballsInput, 1), [ballsInput]);
   const hydration = useMemo(
@@ -237,7 +280,7 @@ function DoughCalculator() {
     };
   }, [totalDoughWeight, hydration, saltPct, oilPct, yeastPct]);
 
-  const format = (value: number) => value.toLocaleString("pl-PL", {
+  const format = (value: number) => value.toLocaleString(locale, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -278,47 +321,53 @@ function DoughCalculator() {
   }, [hydration, currentFlour.protein]);
 
   const ingredients = [
-    { label: "Mąka", value: flour },
-    { label: "Woda", value: water },
-    { label: "Sól", value: salt },
-    { label: "Oliwa", value: oil },
-    { label: "Drożdże", value: yeast },
+    { label: text.flour, value: flour },
+    { label: text.water, value: water },
+    { label: text.salt, value: salt },
+    { label: text.oil, value: oil },
+    { label: text.yeast, value: yeast },
   ];
 
   return (
     <div className="site">
       <header className="site-bar">
         <span className="wordmark">Papa Pietro<span>.</span></span>
-        <a href={`${import.meta.env.BASE_URL}changelog/`}>Changelog</a>
+        <div className="site-actions">
+          <a href={`${import.meta.env.BASE_URL}${changelogPath}`}>Changelog</a>
+          <div className="language-toggle" role="group" aria-label={language === "en" ? "Language" : "Język"}>
+            <button type="button" lang="pl" aria-label="Polski" aria-pressed={language === "pl"} onClick={() => changeLanguage("pl")}>PL</button>
+            <button type="button" lang="en" aria-label="English" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button>
+          </div>
+        </div>
       </header>
 
       <main>
         <div className="hero">
           <div className="hero-copy">
-            <h1>Kalkulator ciasta na pizzę</h1>
-            <p>Wybierz styl i mąkę, ustaw fermentację i sprawdź, ile składników potrzebujesz.</p>
-            <a className="jump-link" href="#ustawienia">Ustaw ciasto <span aria-hidden="true">↓</span></a>
+            <h1>{text.title}</h1>
+            <p>{text.intro}</p>
+            <a className="jump-link" href="#ustawienia">{text.jumpToSettings} <span aria-hidden="true">↓</span></a>
           </div>
-          <Gallery />
+          <Gallery language={language} />
         </div>
 
         <div className="calculator">
           <section className="panel settings" id="ustawienia" aria-labelledby="settings-title">
-            <h2 id="settings-title">Ustawienia ciasta</h2>
+            <h2 id="settings-title">{text.settings}</h2>
 
             <fieldset>
-              <legend>Styl i mąka</legend>
+              <legend>{text.styleAndFlour}</legend>
               <div className="fields">
                 <label className="field">
-                  Styl pizzy
+                  {text.style}
                   <select value={styleName} onChange={(event) => applyStyle(event.target.value)}>
-                    <option value="">Według mąki</option>
+                    <option value="">{text.byFlour}</option>
                     {styles.map((style) => <option key={style.name}>{style.name}</option>)}
                   </select>
                 </label>
 
                 <label className="field">
-                  Rodzaj mąki
+                  {text.flourType}
                   <select
                     value={flourType}
                     onChange={(event) => {
@@ -327,26 +376,27 @@ function DoughCalculator() {
                       if (!selectedStyle) setHydrationInput(String(FLOUR_PRESETS[nextFlour].hydration));
                     }}
                   >
-                    {Object.keys(FLOUR_PRESETS).map((name) => <option key={name}>{name}</option>)}
+                    {Object.keys(FLOUR_PRESETS).map((name) => (
+                      <option key={name} value={name}>{language === "en" ? englishFlours[name] ?? name : name}</option>
+                    ))}
                   </select>
                 </label>
               </div>
               <p className="hint">
-                Białko {currentFlour.protein.toLocaleString("pl-PL")}% · sugerowana hydracja mąki {currentFlour.hydration}%.
-                {selectedStyle && " Wybrany styl ustawia własną hydrację."}
+                {text.protein} {currentFlour.protein.toLocaleString(locale)}% · {text.flourHydration} {currentFlour.hydration}%.
+                {selectedStyle && ` ${text.styleHydration}`}
               </p>
               <div className="style-guides">
                 {styles.map((style) => (
                   <details key={style.name}>
                     <summary>{style.name} <span aria-hidden="true">ⓘ</span></summary>
                     <div className="style-guide">
-                      <p>{style.description}</p>
+                      <p>{style.description[language]}</p>
                       <p>
-                        <strong>Zalecane minimum fermentacji</strong><br />
-                        {style.fridgeHours > 0 && `${style.fridgeHours + style.roomHours} godz. łącznie: ${style.fridgeHours} godz. w lodówce (4°C) i `}
-                        {style.roomHours} godz. w temperaturze pokojowej (22°C).
+                        <strong>{text.fermentationMinimum}</strong><br />
+                        {text.fermentationTime(style.fridgeHours, style.roomHours)}
                       </p>
-                      <p>{style.method}</p>
+                      <p>{style.method[language]}</p>
                       <button
                         type="button"
                         className="guide-action"
@@ -358,47 +408,47 @@ function DoughCalculator() {
                           setToTempInput("22");
                         }}
                       >
-                        Ustaw przepis i fermentację
+                        {text.applyRecipe}
                       </button>
                     </div>
                   </details>
                 ))}
               </div>
-              <p className="hint">Wybór stylu ustawia masę kulki, hydrację, sól i oliwę. Zalecany czas fermentacji możesz wczytać z opisu stylu.</p>
+              <p className="hint">{text.styleHint}</p>
             </fieldset>
 
             <fieldset>
-              <legend>Porcje i proporcje</legend>
+              <legend>{text.portions}</legend>
               <div className="fields">
-                <NumericInput label="Liczba kulek" value={ballsInput} min={1} onChange={setBallsInput} />
-                <NumericInput label="Masa kulki (g)" value={ballWeightInput} min={1} onChange={setBallWeightInput} />
-                <NumericInput label="Hydracja (%)" value={hydrationInput} step={0.5} onChange={setHydrationInput} />
-                <NumericInput label="Sól (%)" value={saltPctInput} step={0.1} onChange={setSaltPctInput} />
-                <NumericInput label="Oliwa (%)" value={oilPctInput} step={0.1} onChange={setOilPctInput} />
+                <NumericInput language={language} label={text.balls} value={ballsInput} min={1} onChange={setBallsInput} />
+                <NumericInput language={language} label={text.ballWeight} value={ballWeightInput} min={1} onChange={setBallWeightInput} />
+                <NumericInput language={language} label={text.hydration} value={hydrationInput} step={0.5} onChange={setHydrationInput} />
+                <NumericInput language={language} label={text.saltPercent} value={saltPctInput} step={0.1} onChange={setSaltPctInput} />
+                <NumericInput language={language} label={text.oilPercent} value={oilPctInput} step={0.1} onChange={setOilPctInput} />
               </div>
             </fieldset>
 
             <fieldset>
-              <legend>Fermentacja</legend>
+              <legend>{text.fermentation}</legend>
               <label className="field">
-                Rodzaj drożdży
+                {text.yeastType}
                 <select value={yeastType} onChange={(event) => setYeastType(event.target.value as YeastId)}>
-                  {yeastOptions.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                  {yeastOptions.map((id) => <option key={id} value={id}>{text.yeastOptions[id]}</option>)}
                 </select>
               </label>
               <div className="fields">
-                <NumericInput label="Lodówka (h)" value={tkHoursInput} step={0.5} onChange={setTkHoursInput} />
-                <NumericInput label="Lodówka (°C)" value={tkTempInput} step={0.5} onChange={setTkTempInput} />
-                <NumericInput label="Pokój (h)" value={toHoursInput} step={0.5} onChange={setToHoursInput} />
-                <NumericInput label="Pokój (°C)" value={toTempInput} step={0.5} onChange={setToTempInput} />
+                <NumericInput language={language} label={text.fridgeHours} value={tkHoursInput} step={0.5} onChange={setTkHoursInput} />
+                <NumericInput language={language} label={text.fridgeTemp} value={tkTempInput} step={0.5} onChange={setTkTempInput} />
+                <NumericInput language={language} label={text.roomHours} value={toHoursInput} step={0.5} onChange={setToHoursInput} />
+                <NumericInput language={language} label={text.roomTemp} value={toTempInput} step={0.5} onChange={setToTempInput} />
               </div>
             </fieldset>
-            <a className="jump-link mobile-results" href="#skladniki">Zobacz składniki <span aria-hidden="true">↓</span></a>
+            <a className="jump-link mobile-results" href="#skladniki">{text.jumpToIngredients} <span aria-hidden="true">↓</span></a>
           </section>
 
           <section className="panel results" id="skladniki" aria-labelledby="results-title">
-            <h2 id="results-title">Składniki</h2>
-            <p className="result-meta">{balls} × {toNumberValue(ballWeightInput, 1)} g · {totalDoughWeight.toLocaleString("pl-PL")} g ciasta</p>
+            <h2 id="results-title">{text.ingredients}</h2>
+            <p className="result-meta">{balls.toLocaleString(locale)} × {toNumberValue(ballWeightInput, 1).toLocaleString(locale)} g · {totalDoughWeight.toLocaleString(locale)} {text.doughWeight}</p>
             <dl className="ingredient-list">
               {ingredients.map(({ label, value }) => (
                 <div key={label}>
@@ -407,23 +457,21 @@ function DoughCalculator() {
                 </div>
               ))}
             </dl>
-            <p className="hint">Orientacyjna dawka drożdży z bieżących ustawień fermentacji: {yeastPct.toLocaleString("pl-PL")}%.</p>
+            <p className="hint">{text.yeastEstimate}: {yeastPct.toLocaleString(locale)}%.</p>
             <details className="kneading">
-              <summary>Sugestia wyrabiania</summary>
+              <summary>{text.kneading}</summary>
               <ul>
-                <li>Ręcznie · {kneadingPlan.kneadMinutes} min</li>
-                <li>Mikser planetarny · {kneadingPlan.planetary} min</li>
-                <li>Mikser ręczny z hakami · {kneadingPlan.handMixer} min</li>
-                <li>Składanie · {kneadingPlan.folds}× co {kneadingPlan.foldInterval} min (ok. {kneadingPlan.totalFoldTime} min)</li>
+                <li>{text.byHand} · {kneadingPlan.kneadMinutes} min</li>
+                <li>{text.standMixer} · {kneadingPlan.planetary} min</li>
+                <li>{text.handMixer} · {kneadingPlan.handMixer} min</li>
+                <li>{text.folds(kneadingPlan.folds, kneadingPlan.foldInterval, kneadingPlan.totalFoldTime)}</li>
               </ul>
-              <p>{kneadingPlan.wetDough
-                ? "Przy wysokiej hydracji postaw na składanie i krótsze wyrabianie."
-                : "Przy standardowej hydracji spróbuj krótkiej przerwy i dwóch składań."}</p>
+              <p>{kneadingPlan.wetDough ? text.wetDough : text.standardDough}</p>
             </details>
-            <a className="oven-link" href="#piekarnik">Jak upiec pizzę w domowym piekarniku? ↓</a>
+            <a className="oven-link" href="#piekarnik">{text.ovenLink} ↓</a>
           </section>
         </div>
-        <OvenGuide />
+        <OvenGuide language={language} />
       </main>
     </div>
   );

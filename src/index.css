@@ -41,6 +41,23 @@ h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.15; }
 }
 .site-bar a { color: var(--accent); font-size: .875rem; padding: 12px 0; text-decoration: underline; text-underline-offset: .25em; }
 .site-bar .wordmark { color: var(--ink); font-size: 1.45rem; text-decoration: none; }
+.site-actions { display: flex; align-items: center; gap: clamp(8px, 2vw, 18px); }
+.language-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; }
+.language-toggle button, .language-toggle a {
+  display: grid;
+  place-items: center;
+  padding: 0 7px;
+  min-width: 32px;
+  min-height: 34px;
+  border-radius: 5px;
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.language-toggle :is(button, a):hover { background: #f0e2d0; }
+.language-toggle [aria-pressed="true"], .language-toggle [aria-current="page"] { background: var(--accent); color: #fffaf2; }
+.language-toggle :is([aria-pressed="true"], [aria-current="page"]):hover { background: #792d1d; }
 .wordmark span { color: var(--accent); }
 .hero {
   display: grid;

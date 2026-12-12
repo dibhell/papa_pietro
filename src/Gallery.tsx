@@ -1,50 +1,57 @@
 import { useState } from "react";
+import type { Language } from "./copy";
 
 const photos = [
-  { file: "rukola", alt: "Upieczona pizza z rukolą i rumianym brzegiem" },
-  { file: "w-piecu", alt: "Pizza z rosnącym brzegiem w trakcie pieczenia" },
-  { file: "przekroj", alt: "Przekrojony brzeg z dużymi pęcherzami powietrza" },
-  { file: "gotowa", alt: "Gotowa pizza z pomidorami i listkami bazylii" },
-  { file: "kulki", alt: "Kulki ciasta ułożone w pojemniku do wyrastania" },
-  { file: "brzeg", alt: "Zbliżenie na środek i spód przekrojonego brzegu" },
-  { file: "na-talerzu", alt: "Gotowa pizza z papryką na talerzu" },
-  { file: "spod", alt: "Przypieczony spód pizzy na perforowanej blasze" },
+  { file: "rukola", pl: "Upieczona pizza z rukolą i rumianym brzegiem", en: "Baked pizza with rocket and a golden crust" },
+  { file: "w-piecu", pl: "Pizza z rosnącym brzegiem w trakcie pieczenia", en: "Pizza in the oven with its rim rising" },
+  { file: "przekroj", pl: "Przekrojony brzeg z dużymi pęcherzami powietrza", en: "Cross-section of the crust with large air pockets" },
+  { file: "gotowa", pl: "Gotowa pizza z pomidorami i listkami bazylii", en: "Baked pizza with tomatoes and basil leaves" },
+  { file: "kulki", pl: "Kulki ciasta ułożone w pojemniku do wyrastania", en: "Dough balls arranged in a proofing box" },
+  { file: "brzeg", pl: "Zbliżenie na środek i spód przekrojonego brzegu", en: "Close-up of the crumb and underside of a cut crust" },
+  { file: "na-talerzu", pl: "Gotowa pizza z papryką na talerzu", en: "Baked pizza with peppers on a plate" },
+  { file: "spod", pl: "Przypieczony spód pizzy na perforowanej blasze", en: "Browned pizza base on a perforated tray" },
 ];
 
 const galleryPath = `${import.meta.env.BASE_URL}gallery/`;
 
-export default function Gallery() {
+const galleryCopy = {
+  pl: { title: "Moje wypieki", previous: "Poprzednie zdjęcie", next: "Następne zdjęcie", photo: "Zdjęcie", of: "z", show: "Pokaż zdjęcie" },
+  en: { title: "My pizzas", previous: "Previous photo", next: "Next photo", photo: "Photo", of: "of", show: "Show photo" },
+};
+
+export default function Gallery({ language }: { language: Language }) {
   const [active, setActive] = useState(0);
   const photo = photos[active];
+  const text = galleryCopy[language];
   const move = (offset: number) =>
     setActive((current) => (current + offset + photos.length) % photos.length);
 
   return (
     <section className="gallery" aria-labelledby="gallery-title">
       <div className="gallery-heading">
-        <h2 id="gallery-title">Moje wypieki</h2>
+        <h2 id="gallery-title">{text.title}</h2>
         <span aria-hidden="true">{active + 1} / {photos.length}</span>
       </div>
       <figure className="gallery-frame">
         <img
           src={`${galleryPath}${photo.file}.jpg`}
-          alt={photo.alt}
+          alt={photo[language]}
           width={1050}
           height={590}
           decoding="async"
         />
         <figcaption className="sr-only" aria-live="polite">
-          Zdjęcie {active + 1} z {photos.length}. {photo.alt}
+          {text.photo} {active + 1} {text.of} {photos.length}. {photo[language]}
         </figcaption>
-        <button type="button" className="gallery-prev" onClick={() => move(-1)} aria-label="Poprzednie zdjęcie">‹</button>
-        <button type="button" className="gallery-next" onClick={() => move(1)} aria-label="Następne zdjęcie">›</button>
+        <button type="button" className="gallery-prev" onClick={() => move(-1)} aria-label={text.previous}>‹</button>
+        <button type="button" className="gallery-next" onClick={() => move(1)} aria-label={text.next}>›</button>
       </figure>
       <div className="gallery-thumbs">
         {photos.map((item, index) => (
           <button
             type="button"
             key={item.file}
-            aria-label={`Pokaż zdjęcie ${index + 1}. ${item.alt}`}
+            aria-label={`${text.show} ${index + 1}. ${item[language]}`}
             aria-current={index === active ? "true" : undefined}
             onClick={() => setActive(index)}
           >

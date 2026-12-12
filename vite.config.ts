@@ -7,7 +7,7 @@ export default defineConfig({
   base: "/papa_pietro/",
   build: {
     rollupOptions: {
-      input: ["index.html", "changelog/index.html"],
+      input: ["index.html", "changelog/index.html", "changelog/en/index.html"],
     },
   },
 });
