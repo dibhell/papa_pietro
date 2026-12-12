@@ -5,4 +5,9 @@ export default defineConfig({
   plugins: [react()],
   // GitHub Pages deploy under repo path
   base: "/papa_pietro/",
+  build: {
+    rollupOptions: {
+      input: ["index.html", "changelog/index.html"],
+    },
+  },
 });

@@ -1,0 +1,82 @@
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+
+base = sys.argv[1]
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch()
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base, wait_until="domcontentloaded")
+
+    style = page.get_by_label("Styl pizzy")
+    flour = page.get_by_label("Rodzaj mąki")
+    hydration = page.get_by_label("Hydracja (%)", exact=True)
+    ingredients = page.locator(".ingredient-list dd")
+    expect(ingredients).to_have_count(5)
+    expect(page.locator(".result-meta")).to_contain_text("250 g")
+    expect(hydration).to_have_value("62")
+
+    flour.select_option("Caputo Nuvola Super")
+    expect(hydration).to_have_value("72")
+    flour.select_option("Caputo Saccorosso")
+    expect(hydration).to_have_value("65")
+
+    for name, water, ball, salt, oil, fridge, room in [
+        ("Canotto", "72", "270", "2.8", "0", "22", "2"),
+        ("Classica", "62", "250", "2.8", "0", "0", "12"),
+        ("Tonda Romana", "60", "180", "2.5", "2", "0", "6"),
+    ]:
+        guide = page.locator(".style-guides details").filter(has_text=name)
+        guide.locator("summary").click()
+        expect(guide).to_contain_text("Zalecane minimum fermentacji")
+        guide.get_by_role("button", name="Ustaw przepis i fermentację").click()
+        expect(style).to_have_value(name)
+        expect(hydration).to_have_value(water)
+        expect(page.get_by_label("Masa kulki (g)", exact=True)).to_have_value(ball)
+        expect(page.get_by_label("Sól (%)", exact=True)).to_have_value(salt)
+        expect(page.get_by_label("Oliwa (%)", exact=True)).to_have_value(oil)
+        expect(page.get_by_label("Lodówka (h)", exact=True)).to_have_value(fridge)
+        expect(page.get_by_label("Pokój (h)", exact=True)).to_have_value(room)
+        mass = sum(float(value.split()[0].replace(",", ".")) for value in ingredients.all_text_contents())
+        assert abs(mass - 4 * int(ball)) < 0.3
+        guide.locator("summary").click()
+
+    hydration.fill("")
+    hydration.press_sequentially("60,5")
+    expect(hydration).to_have_value("60,5")
+    hydration.press("Tab")
+    expect(hydration).to_have_value("60.5")
+    flour.select_option("Caputo Nuvola Super")
+    expect(hydration).to_have_value("60.5")
+    style.select_option("")
+    expect(hydration).to_have_value("72")
+
+    photo = page.locator(".gallery-frame > img")
+    page.get_by_role("button", name="Poprzednie zdjęcie").press("Enter")
+    expect(photo).to_have_attribute("alt", "Przypieczony spód pizzy na perforowanej blasze")
+    for thumb in page.locator(".gallery-thumbs button").all():
+        thumb.click()
+        expect(thumb).to_have_attribute("aria-current", "true")
+        expect(photo).to_have_js_property("complete", True)
+        assert photo.evaluate("(image) => image.naturalWidth > 0")
+
+    oven = page.locator("#piekarnik")
+    oven.get_by_role("button", name="Przed wyjęciem").click()
+    expect(oven.get_by_role("button", name="Przed wyjęciem")).to_have_attribute("aria-pressed", "true")
+    expect(oven).to_contain_text("Jeśli brzegi są jeszcze blade")
+
+    for width in (320, 390, 740, 1280):
+        page.set_viewport_size({"width": width, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+    page.get_by_role("link", name="Changelog").click()
+    expect(page.get_by_role("heading", name="0.2.0")).to_be_visible()
+    expect(page.get_by_role("heading", name="0.1.0")).to_be_visible()
+    assert page.reload().ok
+    page.get_by_role("link", name="Wróć do kalkulatora").click()
+    expect(page.get_by_role("heading", name="Kalkulator ciasta na pizzę")).to_be_visible()
+    assert not errors, errors
+    print("OK: kalkulator, przepisy, galeria, piekarnik, changelog, szerokości 320–1280 px")

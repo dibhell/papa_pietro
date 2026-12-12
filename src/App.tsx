@@ -1,4 +1,6 @@
-import React, { useId, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import Gallery from "./Gallery";
+import OvenGuide from "./OvenGuide";
 
 type YeastId = "instant" | "dry" | "fresh";
 
@@ -12,6 +14,8 @@ const FLOUR_PRESETS: Record<string, FlourPreset> = {
   "Caputo Pizzeria (00)": { hydration: 62, protein: 12.5 },
   "Caputo Manitoba Oro": { hydration: 65, protein: 14.5 },
   "Caputo Nuvola": { hydration: 68, protein: 13.0 },
+  "Caputo Nuvola Super": { hydration: 72, protein: 13.5 },
+  "Caputo Saccorosso": { hydration: 65, protein: 13 },
   "Inna włoska 00 (pizza)": { hydration: 60, protein: 12.0 },
 
   // Domowe / marketowe
@@ -60,136 +64,91 @@ function computeYeastPct(
   return Number((instantPct * factor).toFixed(3));
 }
 
-const normalizeInputValue = (value: string, min = 0) => {
-  if (value.trim() === "") return "";
-
-  const sanitized = value.replace(",", ".");
-  const parsed = Number(sanitized);
-
-  if (!Number.isFinite(parsed)) return "";
-
-  return Math.max(min, parsed).toString();
-};
-
 const toNumberValue = (value: string, min = 0) => {
   const parsed = Number(value.replace(",", "."));
-  if (!Number.isFinite(parsed)) return min;
-  return Math.max(min, parsed);
+  return Number.isFinite(parsed) ? Math.max(min, parsed) : min;
 };
 
 type NumericInputProps = {
+  label: string;
   value: string;
   onChange: (value: string) => void;
   min?: number;
   step?: number;
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange">;
+};
 
-const NumericInput: React.FC<NumericInputProps> = ({
-  value,
-  onChange,
-  min = 0,
-  step = 1,
-  className = "",
-  ...inputProps
-}) => {
-  const touchStartY = useRef<number | null>(null);
-
-  const adjustValue = (direction: 1 | -1) => {
-    const base = Number(value.replace(",", "."));
-    const safeBase = Number.isFinite(base) ? base : 0;
-    const next = Math.max(min, Number((safeBase + direction * step).toFixed(2)));
-    onChange(next.toString());
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLInputElement>) => {
-    if (document.activeElement !== e.currentTarget) return;
-    e.preventDefault();
-    adjustValue(e.deltaY < 0 ? 1 : -1);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLInputElement>) => {
-    touchStartY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLInputElement>) => {
-    if (touchStartY.current === null) return;
-    const deltaY = touchStartY.current - e.touches[0].clientY;
-    if (Math.abs(deltaY) > 16) {
-      adjustValue(deltaY > 0 ? 1 : -1);
-      touchStartY.current = e.touches[0].clientY;
-      e.preventDefault();
-    }
-  };
+function NumericInput({ label, value, onChange, min = 0, step = 1 }: NumericInputProps) {
+  function adjust(direction: number) {
+    onChange(String(Math.max(min, Number((toNumberValue(value, min) + direction * step).toFixed(2)))));
+  }
 
   return (
-    <div className="relative">
-      <input
-        {...inputProps}
-        type="text"
-        inputMode="decimal"
-        pattern="[0-9]*[.,]?[0-9]*"
-        className={`w-full bg-slate-900/40 border border-slate-700 rounded-xl px-3 pr-12 py-[10px] text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 ${className}`}
-        value={value}
-        onChange={(e) => {
-          if (e.target.value.includes("-")) return;
-          onChange(normalizeInputValue(e.target.value, min));
-        }}
-        onWheel={handleWheel}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-      />
-      <div className="absolute right-1 top-1/2 -translate-y-1/2 h-[40px] w-10 flex flex-col overflow-hidden rounded-lg border border-slate-700/70 bg-slate-800/60 shadow-inner divide-y divide-slate-700/80">
-        <button
-          type="button"
-          className="flex-1 flex items-center justify-center text-[11px] leading-none text-slate-100 hover:bg-slate-700/70 active:bg-slate-600/70"
-          onClick={() => adjustValue(1)}
-          tabIndex={-1}
-        >
-          &uarr;
-        </button>
-        <button
-          type="button"
-          className="flex-1 flex items-center justify-center text-[11px] leading-none text-slate-100 hover:bg-slate-700/70 active:bg-slate-600/70"
-          onClick={() => adjustValue(-1)}
-          tabIndex={-1}
-        >
-          &darr;
-        </button>
+    <div className="field">
+      <label className="number-field">
+        <span>{label}</span>
+        <input
+          type="text"
+          inputMode={step === 1 ? "numeric" : "decimal"}
+          value={value}
+          onChange={(event) => {
+            const next = event.target.value;
+            const pattern = step === 1 ? /^\d*$/ : /^\d*(?:[.,]\d*)?$/;
+            if (pattern.test(next) && (next === "" || next === "," || next === "." || Number.isFinite(Number(next.replace(",", "."))))) {
+              onChange(next);
+            }
+          }}
+          onBlur={() => onChange(String(toNumberValue(value, min)))}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              adjust(event.key === "ArrowUp" ? 1 : -1);
+            }
+          }}
+        />
+      </label>
+      <div className="steppers">
+        <button type="button" aria-label={`Zmniejsz: ${label}`} onClick={() => adjust(-1)}>−</button>
+        <button type="button" aria-label={`Zwiększ: ${label}`} onClick={() => adjust(1)}>+</button>
       </div>
     </div>
   );
-};
+}
 
-const CircularTitle: React.FC = () => {
-  const pathId = useId();
-
-  return (
-    <div className="relative w-48 h-48 md:w-72 md:h-72 shrink-0 flex items-center justify-center text-cyan-300">
-      <svg
-        viewBox="0 0 200 200"
-        className="absolute inset-0"
-        aria-hidden="true"
-      >
-        <defs>
-          <path
-            id={pathId}
-            d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"
-            transform="rotate(-45 100 100)"
-          />
-        </defs>
-        <text className="fill-current font-semibold tracking-[0.25em] text-[11px] md:text-[14px] uppercase">
-          <textPath href={`#${pathId}`} startOffset="0%">
-            • Papa Pietro • Pizza Calculator •
-          </textPath>
-        </text>
-      </svg>
-      <div className="w-24 h-24 md:w-32 md:h-32 flex items-center justify-center text-4xl md:text-5xl">
-        🍕
-      </div>
-      <span className="sr-only">Papa Pietro Pizza Calculator</span>
-    </div>
-  );
-};
+const styles = [
+  {
+    name: "Canotto",
+    hydration: 72,
+    salt: 2.8,
+    oil: 0,
+    ballWeight: 270,
+    description: "Neapolitańska pizza z bardzo puszystym, wysokim brzegiem i cienkim środkiem.",
+    fridgeHours: 22,
+    roomHours: 2,
+    method: "Rozciągnij ręcznie, zostawiając szeroki brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+  },
+  {
+    name: "Classica",
+    hydration: 62,
+    salt: 2.8,
+    oil: 0,
+    ballWeight: 250,
+    description: "Klasyczna pizza neapolitańska z miękkim środkiem i umiarkowanie wyrośniętym brzegiem.",
+    fridgeHours: 0,
+    roomHours: 12,
+    method: "Formuj ręcznie od środka, pozostawiając około 1–2 cm na brzeg. Piecz krótko w mocno rozgrzanym piecu do pizzy.",
+  },
+  {
+    name: "Tonda Romana",
+    hydration: 60,
+    salt: 2.5,
+    oil: 2,
+    ballWeight: 180,
+    description: "Cienka, chrupiąca pizza rzymska z niskim brzegiem.",
+    fridgeHours: 0,
+    roomHours: 6,
+    method: "Rozwałkuj cienko aż po brzeg. Piecz na rozgrzanym kamieniu lub stali, aż spód będzie rumiany i chrupiący.",
+  },
+];
 
 // Proste "testy" computeYeastPct do ręcznej weryfikacji w konsoli podczas dev
 if (typeof console !== "undefined" && import.meta.env.DEV) {
@@ -217,11 +176,11 @@ if (typeof console !== "undefined" && import.meta.env.DEV) {
   });
 }
 
-const DoughCalculator: React.FC = () => {
+function DoughCalculator() {
   const [flourType, setFlourType] = useState<string>("Caputo Pizzeria (00)");
   const [ballsInput, setBallsInput] = useState<string>("4");
-  const [heroVisible, setHeroVisible] = useState<boolean>(true);
-  const heroRef = useRef<HTMLDivElement | null>(null);
+  const [styleName, setStyleName] = useState("");
+  const [ballWeightInput, setBallWeightInput] = useState("250");
 
   const [hydrationInput, setHydrationInput] = useState<string>(
     FLOUR_PRESETS["Caputo Pizzeria (00)"].hydration.toString()
@@ -247,7 +206,7 @@ const DoughCalculator: React.FC = () => {
   const tkTemp = useMemo(() => toNumberValue(tkTempInput), [tkTempInput]);
   const toTemp = useMemo(() => toNumberValue(toTempInput), [toTempInput]);
 
-  const totalDoughWeight = useMemo(() => balls * 250, [balls]);
+  const totalDoughWeight = balls * toNumberValue(ballWeightInput, 1);
 
   const yeastPct = useMemo(
     () => computeYeastPct(tkHours, toHours, tkTemp, toTemp, yeastType),
@@ -267,14 +226,22 @@ const DoughCalculator: React.FC = () => {
     };
   }, [totalDoughWeight, hydration, saltPct, oilPct, yeastPct]);
 
-  const format = (v: number) => v.toFixed(1);
+  const format = (value: number) => value.toLocaleString("pl-PL", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   const currentFlour = FLOUR_PRESETS[flourType];
-  const proteinBarWidth = Math.max(
-    0,
-    Math.min(100, (currentFlour.protein - 8) * 12)
-  );
-  const heroImage = `${import.meta.env.BASE_URL}papa-pietro.jpg`;
+  const selectedStyle = styles.find((style) => style.name === styleName);
+
+  function applyStyle(name: string) {
+    const style = styles.find((candidate) => candidate.name === name);
+    setStyleName(name);
+    setHydrationInput(String(style?.hydration ?? currentFlour.hydration));
+    setSaltPctInput(String(style?.salt ?? 2.8));
+    setOilPctInput(String(style?.oil ?? 2));
+    setBallWeightInput(String(style?.ballWeight ?? 250));
+  }
 
   const kneadingPlan = useMemo(() => {
     const clamp = (v: number, min: number, max: number) =>
@@ -300,271 +267,155 @@ const DoughCalculator: React.FC = () => {
   }, [hydration, currentFlour.protein]);
 
   const ingredients = [
-    { label: "Woda", value: water },
-    { label: "Drożdże", value: yeast },
     { label: "Mąka", value: flour },
-    { label: "Oliwa", value: oil },
+    { label: "Woda", value: water },
     { label: "Sól", value: salt },
+    { label: "Oliwa", value: oil },
+    { label: "Drożdże", value: yeast },
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-4xl glass rounded-2xl p-8 space-y-8 backdrop-blur-xl">
-        <header className="space-y-1">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-10">
-            <div className="flex items-center gap-6">
-              <CircularTitle />
-              <h1 className="sr-only">Papa Pietro Pizza Calculator</h1>
-            </div>
-            {heroVisible && (
-              <div className="w-full md:w-52 lg:w-56 aspect-[2/3]">
-                <div
-                  className="relative h-full rounded-xl border border-slate-700/70 shadow-lg shadow-cyan-900/30 overflow-hidden bg-slate-950/50"
-                  ref={heroRef}
-                >
-                  <img
-                    src={heroImage}
-                    alt="Papa Pietro dusting pizza with chili flakes"
-                    className="w-full h-full object-contain"
-                    loading="lazy"
-                    onError={() => setHeroVisible(false)}
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-900/40 to-transparent" />
-                </div>
-              </div>
-            )}
-          </div>
-          <p className="text-sm text-slate-400 max-w-2xl">
-            Wybierz mąkę (w tym marketowe typy), profil TK/TO i pozwól, żeby Papa
-            Pietro wyliczył drożdże i składniki.
-          </p>
-        </header>
+    <div className="site">
+      <header className="site-bar">
+        <span className="wordmark">Papa Pietro<span>.</span></span>
+        <a href={`${import.meta.env.BASE_URL}changelog/`}>Changelog</a>
+      </header>
 
-        <section className="grid md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs mb-1 text-slate-400">
-                Rodzaj mąki
-              </label>
-              <select
-                className="w-full bg-slate-900/40 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
-                value={flourType}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFlourType(v);
-                  setHydrationInput(FLOUR_PRESETS[v].hydration.toString());
-                }}
-              >
-                {Object.keys(FLOUR_PRESETS).map((key) => (
-                  <option key={key} value={key}>
-                    {key}
-                  </option>
+      <main>
+        <div className="hero">
+          <div className="hero-copy">
+            <h1>Kalkulator ciasta na pizzę</h1>
+            <p>Wybierz styl i mąkę, ustaw fermentację i sprawdź, ile składników potrzebujesz.</p>
+            <a className="jump-link" href="#ustawienia">Ustaw ciasto <span aria-hidden="true">↓</span></a>
+          </div>
+          <Gallery />
+        </div>
+
+        <div className="calculator">
+          <section className="panel settings" id="ustawienia" aria-labelledby="settings-title">
+            <h2 id="settings-title">Ustawienia ciasta</h2>
+
+            <fieldset>
+              <legend>Styl i mąka</legend>
+              <div className="fields">
+                <label className="field">
+                  Styl pizzy
+                  <select value={styleName} onChange={(event) => applyStyle(event.target.value)}>
+                    <option value="">Według mąki</option>
+                    {styles.map((style) => <option key={style.name}>{style.name}</option>)}
+                  </select>
+                </label>
+
+                <label className="field">
+                  Rodzaj mąki
+                  <select
+                    value={flourType}
+                    onChange={(event) => {
+                      const nextFlour = event.target.value;
+                      setFlourType(nextFlour);
+                      if (!selectedStyle) setHydrationInput(String(FLOUR_PRESETS[nextFlour].hydration));
+                    }}
+                  >
+                    {Object.keys(FLOUR_PRESETS).map((name) => <option key={name}>{name}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="hint">
+                Białko {currentFlour.protein.toLocaleString("pl-PL")}% · sugerowana hydracja mąki {currentFlour.hydration}%.
+                {selectedStyle && " Wybrany styl ustawia własną hydrację."}
+              </p>
+              <div className="style-guides">
+                {styles.map((style) => (
+                  <details key={style.name}>
+                    <summary>{style.name} <span aria-hidden="true">ⓘ</span></summary>
+                    <div className="style-guide">
+                      <p>{style.description}</p>
+                      <p>
+                        <strong>Zalecane minimum fermentacji</strong><br />
+                        {style.fridgeHours > 0 && `${style.fridgeHours + style.roomHours} godz. łącznie: ${style.fridgeHours} godz. w lodówce (4°C) i `}
+                        {style.roomHours} godz. w temperaturze pokojowej (22°C).
+                      </p>
+                      <p>{style.method}</p>
+                      <button
+                        type="button"
+                        className="guide-action"
+                        onClick={() => {
+                          applyStyle(style.name);
+                          setTkHoursInput(String(style.fridgeHours));
+                          setToHoursInput(String(style.roomHours));
+                          setTkTempInput("4");
+                          setToTempInput("22");
+                        }}
+                      >
+                        Ustaw przepis i fermentację
+                      </button>
+                    </div>
+                  </details>
                 ))}
-              </select>
-              <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-500">
-                <span>Białko: {currentFlour.protein}%</span>
-                <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-cyan-400"
-                    style={{ width: `${proteinBarWidth}%` }}
-                  />
-                </div>
-                <span className="text-cyan-300">siła</span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Białko: {currentFlour.protein}% (siła mąki) • domyślna hydracja:{" "}
-                {currentFlour.hydration}%
-              </p>
-            </div>
+              <p className="hint">Wybór stylu ustawia masę kulki, hydrację, sól i oliwę. Zalecany czas fermentacji możesz wczytać z opisu stylu.</p>
+            </fieldset>
 
-            <div>
-              <label className="block text-xs mb-1 text-slate-400">
-                Liczba kulek (po 250 g)
-              </label>
-              <NumericInput
-                value={ballsInput}
-                min={1}
-                step={1}
-                onChange={setBallsInput}
-                aria-label="Liczba kulek"
-              />
-              <p className="mt-1 text-[11px] text-slate-500">
-                Łączna masa ciasta: {totalDoughWeight} g
-              </p>
-            </div>
+            <fieldset>
+              <legend>Porcje i proporcje</legend>
+              <div className="fields">
+                <NumericInput label="Liczba kulek" value={ballsInput} min={1} onChange={setBallsInput} />
+                <NumericInput label="Masa kulki (g)" value={ballWeightInput} min={1} onChange={setBallWeightInput} />
+                <NumericInput label="Hydracja (%)" value={hydrationInput} step={0.5} onChange={setHydrationInput} />
+                <NumericInput label="Sól (%)" value={saltPctInput} step={0.1} onChange={setSaltPctInput} />
+                <NumericInput label="Oliwa (%)" value={oilPctInput} step={0.1} onChange={setOilPctInput} />
+              </div>
+            </fieldset>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  Hydracja %
-                </label>
-                <NumericInput
-                  value={hydrationInput}
-                  step={0.5}
-                  onChange={setHydrationInput}
-                  aria-label="Hydracja"
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  Sól %
-                </label>
-                <NumericInput
-                  value={saltPctInput}
-                  step={0.1}
-                  onChange={setSaltPctInput}
-                  aria-label="Sól procent"
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  Oliwa %
-                </label>
-                <NumericInput
-                  value={oilPctInput}
-                  step={0.1}
-                  onChange={setOilPctInput}
-                  aria-label="Oliwa procent"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* TK/TO i drożdże */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs mb-1 text-slate-400">
+            <fieldset>
+              <legend>Fermentacja</legend>
+              <label className="field">
                 Rodzaj drożdży
+                <select value={yeastType} onChange={(event) => setYeastType(event.target.value as YeastId)}>
+                  {yeastOptions.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </select>
               </label>
-              <select
-                className="w-full bg-slate-900/40 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
-                value={yeastType}
-                onChange={(e) => setYeastType(e.target.value as YeastId)}
-              >
-                {yeastOptions.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div className="fields">
+                <NumericInput label="Lodówka (h)" value={tkHoursInput} step={0.5} onChange={setTkHoursInput} />
+                <NumericInput label="Lodówka (°C)" value={tkTempInput} step={0.5} onChange={setTkTempInput} />
+                <NumericInput label="Pokój (h)" value={toHoursInput} step={0.5} onChange={setToHoursInput} />
+                <NumericInput label="Pokój (°C)" value={toTempInput} step={0.5} onChange={setToTempInput} />
+              </div>
+            </fieldset>
+            <a className="jump-link mobile-results" href="#skladniki">Zobacz składniki <span aria-hidden="true">↓</span></a>
+          </section>
 
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  TK (h)
-                </label>
-                <NumericInput
-                  value={tkHoursInput}
-                  step={0.5}
-                  onChange={setTkHoursInput}
-                  aria-label="TK godziny"
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  TK °C
-                </label>
-                <NumericInput
-                  value={tkTempInput}
-                  step={0.5}
-                  onChange={setTkTempInput}
-                  aria-label="TK temperatura"
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  TO (h)
-                </label>
-                <NumericInput
-                  value={toHoursInput}
-                  step={0.5}
-                  onChange={setToHoursInput}
-                  aria-label="TO godziny"
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1 text-slate-400">
-                  TO °C
-                </label>
-                <NumericInput
-                  value={toTempInput}
-                  step={0.5}
-                  onChange={setToTempInput}
-                  aria-label="TO temperatura"
-                />
-              </div>
-            </div>
-
-            <div className="text-xs text-cyan-300/80">
-              Drożdże: {yeastPct}% (auto z TK/TO)
-            </div>
-
-            <div className="text-xs text-slate-200/80 bg-slate-900/40 border border-slate-700/70 rounded-xl p-3 space-y-1">
-              <div className="text-sm font-semibold text-cyan-200">
-                Czas wyrabiania (sugestia)
-              </div>
-              <div>
-                Ręczne wyrabianie:{" "}
-                <span className="text-cyan-300 font-semibold">
-                  {kneadingPlan.kneadMinutes} min
-                </span>
-              </div>
-              <div>
-                Mikser planetarny:{" "}
-                <span className="text-cyan-300 font-semibold">
-                  {kneadingPlan.planetary} min
-                </span>{" "}
-                (spirala / hak)
-              </div>
-              <div>
-                Mikser ręczny z hakami:{" "}
-                <span className="text-cyan-300 font-semibold">
-                  {kneadingPlan.handMixer} min
-                </span>
-              </div>
-              <div>
-                Składania/gluten: {kneadingPlan.folds}× co{" "}
-                {kneadingPlan.foldInterval} min (ok. {kneadingPlan.totalFoldTime}{" "}
-                min)
-              </div>
-              <div className="text-[11px] text-slate-400">
-                {kneadingPlan.wetDough
-                  ? "Wysoka hydracja: postaw na składania zamiast długiego wyrabiania."
-                  : "Standardowa hydracja: krótka przerwa + 2 składania wystarczą."}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Wyniki */}
-        <section className="pt-4 border-t border-slate-700/40">
-          <h2 className="text-sm font-semibold mb-3 text-cyan-200 tracking-wide">
-            Składniki (g)
-          </h2>
-
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
-            {ingredients.map((item) => (
-              <div
-                key={item.label}
-                className="bg-slate-900/50 border border-slate-700 rounded-xl p-3"
-              >
-                <div className="text-xs text-slate-400 mb-1">{item.label}</div>
-                <div className="text-lg font-semibold text-cyan-200">
-                  {format(item.value)}
+          <section className="panel results" id="skladniki" aria-labelledby="results-title">
+            <h2 id="results-title">Składniki</h2>
+            <p className="result-meta">{balls} × {toNumberValue(ballWeightInput, 1)} g · {totalDoughWeight.toLocaleString("pl-PL")} g ciasta</p>
+            <dl className="ingredient-list">
+              {ingredients.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{format(value)} <span>g</span></dd>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-3 text-[11px] text-slate-500">
-            Sól dodaj pod koniec wyrabiania, a oliwa jest opcjonalna w
-            klasycznym neapolitańskim przepisie.
-          </p>
-        </section>
-      </div>
+              ))}
+            </dl>
+            <p className="hint">Orientacyjna dawka drożdży z bieżących ustawień fermentacji: {yeastPct.toLocaleString("pl-PL")}%.</p>
+            <details className="kneading">
+              <summary>Sugestia wyrabiania</summary>
+              <ul>
+                <li>Ręcznie · {kneadingPlan.kneadMinutes} min</li>
+                <li>Mikser planetarny · {kneadingPlan.planetary} min</li>
+                <li>Mikser ręczny z hakami · {kneadingPlan.handMixer} min</li>
+                <li>Składanie · {kneadingPlan.folds}× co {kneadingPlan.foldInterval} min (ok. {kneadingPlan.totalFoldTime} min)</li>
+              </ul>
+              <p>{kneadingPlan.wetDough
+                ? "Przy wysokiej hydracji postaw na składanie i krótsze wyrabianie."
+                : "Przy standardowej hydracji spróbuj krótkiej przerwy i dwóch składań."}</p>
+            </details>
+            <a className="oven-link" href="#piekarnik">Jak upiec pizzę w domowym piekarniku? ↓</a>
+          </section>
+        </div>
+        <OvenGuide />
+      </main>
     </div>
   );
-};
+}
 
 export default DoughCalculator;
